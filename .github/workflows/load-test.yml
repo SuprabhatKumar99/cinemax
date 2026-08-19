@@ -1,0 +1,132 @@
+name: CinemaX Load Tests
+
+on:
+  schedule:
+    - cron: '0 2 * * 1'   # every Monday at 2 AM — weekly performance baseline
+  workflow_dispatch:        # manual trigger from GitHub UI
+    inputs:
+      environment:
+        description: 'Target environment'
+        required: true
+        default: 'staging'
+        type: choice
+        options: [staging, production]
+      test_suite:
+        description: 'Which test to run'
+        required: true
+        default: 'all'
+        type: choice
+        options: [all, auth, booking, search]
+
+env:
+  STAGING_URL: https://staging-api.cinemax.com
+  PROD_URL:    https://api.cinemax.com
+
+jobs:
+
+  load-test:
+    name: k6 Load Tests — ${{ inputs.environment || 'staging' }}
+    runs-on: ubuntu-latest
+
+    permissions:
+      id-token: write
+      contents: read
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install k6
+        run: |
+          curl -sL https://github.com/grafana/k6/releases/download/v0.51.0/k6-v0.51.0-linux-amd64.tar.gz \
+            | tar xz --strip-components=1
+          sudo mv k6 /usr/local/bin/k6
+          k6 version
+
+      - name: Set target URL
+        id: target
+        run: |
+          if [ "${{ inputs.environment }}" = "production" ]; then
+            echo "base_url=${{ env.PROD_URL }}" >> $GITHUB_OUTPUT
+          else
+            echo "base_url=${{ env.STAGING_URL }}" >> $GITHUB_OUTPUT
+          fi
+
+      - name: Get staging auth token (for booking tests)
+        id: auth
+        run: |
+          TOKEN=$(curl -sf -X POST "${{ steps.target.outputs.base_url }}/api/v1/auth/login" \
+            -H "Content-Type: application/json" \
+            -d '{"email":"${{ secrets.LOAD_TEST_EMAIL }}","password":"${{ secrets.LOAD_TEST_PASSWORD }}"}' \
+            | jq -r .accessToken)
+          echo "token=$TOKEN" >> $GITHUB_OUTPUT
+
+      - name: Run auth load test
+        if: inputs.test_suite == 'all' || inputs.test_suite == 'auth'
+        run: |
+          mkdir -p results
+          k6 run \
+            --env BASE_URL=${{ steps.target.outputs.base_url }} \
+            --out json=results/auth-results.json \
+            --summary-export results/auth-summary.json \
+            k6-load-tests/auth-load-test.js
+        continue-on-error: true   # collect results even on threshold failure
+
+      - name: Run booking load test
+        if: inputs.test_suite == 'all' || inputs.test_suite == 'booking'
+        run: |
+          k6 run \
+            --env BASE_URL=${{ steps.target.outputs.base_url }} \
+            --env AUTH_TOKEN=${{ steps.auth.outputs.token }} \
+            --env SHOW_ID=${{ secrets.LOAD_TEST_SHOW_ID }} \
+            --out json=results/booking-results.json \
+            --summary-export results/booking-summary.json \
+            k6-load-tests/booking-load-test.js
+        continue-on-error: true
+
+      - name: Run search load test
+        if: inputs.test_suite == 'all' || inputs.test_suite == 'search'
+        run: |
+          k6 run \
+            --env BASE_URL=${{ steps.target.outputs.base_url }} \
+            --out json=results/search-results.json \
+            --summary-export results/search-summary.json \
+            k6-load-tests/search-load-test.js
+        continue-on-error: true
+
+      - name: Print test summaries
+        if: always()
+        run: |
+          for f in results/*-summary.json; do
+            echo "=== $f ==="
+            cat "$f" | jq '{
+              checks:    .metrics.checks.values,
+              p95_ms:    .metrics.http_req_duration.values["p(95)"],
+              p99_ms:    .metrics.http_req_duration.values["p(99)"],
+              req_count: .metrics.http_reqs.values.count,
+              fail_rate: .metrics.http_req_failed.values.rate
+            }'
+          done
+
+      - name: Upload results
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: k6-results-${{ inputs.environment || 'staging' }}-${{ github.run_id }}
+          path: results/
+          retention-days: 30
+
+      - name: Check thresholds and fail if violated
+        run: |
+          FAILED=0
+          for f in results/*-summary.json; do
+            FAIL_RATE=$(cat "$f" | jq '.metrics.http_req_failed.values.rate // 0')
+            SERVICE=$(basename "$f" -summary.json)
+            if (( $(echo "$FAIL_RATE > 0.02" | bc -l) )); then
+              echo "FAIL: $SERVICE error rate ${FAIL_RATE} exceeds 2%"
+              FAILED=1
+            else
+              echo "PASS: $SERVICE error rate ${FAIL_RATE}"
+            fi
+          done
+          exit $FAILED

@@ -1,0 +1,74 @@
+server:
+  port: ${SERVER_PORT:8080}
+
+spring:
+  application:
+    name: api-gateway
+
+  cloud:
+    gateway:
+      server:
+        webmvc:
+          routes:
+            # Auth endpoints stay public/private according to auth-service security.
+            - id: auth-service
+              uri: ${AUTH_SERVICE_URL:http://cx-auth-service:8081}
+              predicates:
+                - Path=/api/v1/auth/**
+
+            # Movie service receives the original Authorization header.
+            # Movie-service itself validates the JWT, so the gateway does not
+            # need to call auth-service for every request.
+            - id: movie-service
+              uri: ${MOVIE_SERVICE_URL:http://cx-movie-service:8082}
+              predicates:
+                - Path=/api/v1/movies/**
+
+            - id: movie-search-service
+              uri: ${MOVIE_SERVICE_URL:http://cx-movie-service:8082}
+              predicates:
+                - Path=/api/v1/search/**
+
+            - id: show-service
+              uri: ${MOVIE_SERVICE_URL:http://cx-movie-service:8082}
+              predicates:
+                - Path=/api/v1/shows/**
+
+            - id: theater-service
+              uri: ${MOVIE_SERVICE_URL:http://cx-movie-service:8082}
+              predicates:
+                - Path=/api/v1/theaters/**
+
+          globalcors:
+            cors-configurations:
+              '[/**]':
+                allowedOrigins:
+                  - "http://localhost:4200"
+                  - "https://cinemax.example.com"
+                allowedMethods:
+                  - GET
+                  - POST
+                  - PUT
+                  - DELETE
+                  - OPTIONS
+                allowedHeaders:
+                  - Authorization
+                  - Content-Type
+                  - X-Request-ID
+                allowCredentials: true
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+
+  endpoint:
+    health:
+      probes:
+        enabled: true
+
+logging:
+  level:
+    com.cinemax: INFO
+    org.springframework.cloud.gateway: INFO

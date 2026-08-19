@@ -1,0 +1,19 @@
+{
+  "analysis": {
+    "analyzer": {
+      "movie_analyzer": {
+        "type": "custom",
+        "tokenizer": "standard",
+        "filter": ["lowercase", "asciifolding", "movie_stop"]
+      }
+    },
+    "filter": {
+      "movie_stop": {
+        "type": "stop",
+        "stopwords": ["the", "a", "an", "and", "of", "in", "on"]
+      }
+    }
+  },
+  "number_of_shards": 1,
+  "number_of_replicas": 1
+}

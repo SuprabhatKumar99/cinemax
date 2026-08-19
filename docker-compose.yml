@@ -1,0 +1,155 @@
+services:
+
+  #=========================================================+
+  # Redis Cache                                             |
+  #=========================================================+
+
+  redis:
+    image: redis:7-alpine
+    container_name: cx-redis
+    restart: unless-stopped
+    command: ["redis-server", "--requirepass", "cx_dev_pass"]
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "-a", "cx_dev_pass", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+
+  #=========================================================+
+  # Elastic search                                          |
+  #=========================================================+
+  elasticsearch:
+    image: docker.elastic.co/elasticsearch/elasticsearch:9.4.2
+    container_name: cx-elasticsearch
+    environment:
+      - discovery.type=single-node
+      - xpack.security.enabled=false    # dev only — enable in prod
+      - ES_JAVA_OPTS=-Xms512m -Xmx512m
+    ports:
+      - "9200:9200"
+    volumes:
+      - cx_es_data:/usr/share/elasticsearch/data
+    healthcheck:
+      test: ["CMD-SHELL", "curl -s http://localhost:9200/_cluster/health | grep -q '\"status\":\"green\\|yellow\"'"]
+      interval: 20s
+      timeout: 10s
+      retries: 5
+  
+  #=========================================================+
+  # Database services                                       |
+  #=========================================================+
+
+  #<===================Postgres Auth========================>
+  postgres-auth:
+    image: postgres:16-alpine
+    container_name: cx-auth-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: cx-auth-db
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres-auth-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d cx-auth-db"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+#<===================Postgres Movie========================>
+  postgres-movie:
+    image: postgres:16-alpine
+    container_name: cx-movie-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: cx-movie-db
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    ports:
+      - "5433:5432"
+    volumes:
+      - postgres-movie-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d cx-movie-db"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+
+  #=========================================================+
+  # Microservices                                           |
+  #=========================================================+
+
+  #<===================Auth Service========================>
+  auth-service:
+    build:
+      context: ./auth-service
+      dockerfile: Dockerfile
+    container_name: cx-auth-service
+    environment:
+      SPRING_PROFILES_ACTIVE: docker
+      DB_URL: jdbc:postgresql://cx-auth-postgres:5432/cx-auth-db
+      DB_USERNAME: ${POSTGRES_USER}
+      DB_PASSWORD: ${POSTGRES_PASSWORD}
+      REDIS_HOST: ${REDIS_HOST}
+      REDIS_PORT: ${REDIS_PORT}
+      REDIS_PASSWORD: ${REDIS_PASSWORD}
+      JWT_SECRET: ${JWT_SECRET}
+    ports:
+      - "8081:8081"
+    depends_on:
+      postgres-auth:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  #<===================Movie Service========================>
+  movie-service:
+    build:
+      context: ./movie-service
+      dockerfile: Dockerfile
+    container_name: cx-movie-service
+    environment:
+      SPRING_PROFILES_ACTIVE: docker
+      DB_URL: jdbc:postgresql://cx-movie-postgres:5432/cx-movie-db
+      DB_USERNAME: ${POSTGRES_USER}
+      DB_PASSWORD: ${POSTGRES_PASSWORD}
+      REDIS_HOST: ${REDIS_HOST}
+      REDIS_PORT: ${REDIS_PORT}
+      REDIS_PASSWORD: ${REDIS_PASSWORD}
+      JWT_SECRET: ${JWT_SECRET}
+      ELASTICSEARCH_URI: ${ELASTICSEARCH_URI}
+      ELASTICSEARCH_USER: ${ELASTICSEARCH_USER}
+      ELASTICSEARCH_PASSWORD: ${ELASTICSEARCH_PASSWORD}
+      
+    ports:
+      - "8082:8082"
+    depends_on:
+      postgres-movie:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+ #<===================Api Gateway========================>
+  api-gateway:
+    build:
+      context: ./api-gateway
+      dockerfile: Dockerfile
+    container_name: cx-api-gateway
+    ports:
+      - "8080:8080"
+    
+  
+volumes:
+  redis-data:
+  cx_es_data:
+  postgres-auth-data:
+  postgres-movie-data:
+

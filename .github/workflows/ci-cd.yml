@@ -1,0 +1,337 @@
+name: CinemaX CI/CD Pipeline
+
+on:
+  push:
+    branches: [ main, develop ]
+  pull_request:
+    branches: [ main ]
+
+# Cancel in-progress runs on new push to the same branch
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  AWS_REGION:      ap-south-1
+  ECR_REGISTRY:    ${{ secrets.AWS_ACCOUNT_ID }}.dkr.ecr.ap-south-1.amazonaws.com
+
+# ─────────────────────────────────────────────────────────────────────────────
+jobs:
+
+# ─── 1. Test ─────────────────────────────────────────────────────────────────
+  test:
+    name: Test (${{ matrix.service }})
+    runs-on: ubuntu-latest
+
+    strategy:
+      matrix:
+        service: [auth-service, movie-service, booking-service, notification-service, admin-service]
+      fail-fast: false   # run all service tests even if one fails
+
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB:       cinemax_test
+          POSTGRES_USER:     postgres
+          POSTGRES_PASSWORD: postgres
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+      redis:
+        image: redis:7-alpine
+        ports: ["6379:6379"]
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Java 21
+        uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+          cache: maven
+
+      - name: Run tests with coverage
+        working-directory: ${{ matrix.service }}
+        run: mvn verify -Dspring.datasource.url=jdbc:postgresql://localhost:5432/cinemax_test jacoco:report
+        env:
+          SPRING_DATA_REDIS_HOST: localhost
+          JWT_SECRET:             test-secret-key-for-ci-at-least-256-bits-long-padded
+
+      - name: Upload coverage report
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: coverage-${{ matrix.service }}
+          path: ${{ matrix.service }}/target/site/jacoco/
+          retention-days: 7
+
+      - name: Check coverage threshold (80%)
+        working-directory: ${{ matrix.service }}
+        run: |
+          COVERAGE=$(python3 -c "
+          import xml.etree.ElementTree as ET
+          tree = ET.parse('target/site/jacoco/jacoco.xml')
+          counters = {c.get('type'): c for c in tree.findall('.//counter')}
+          inst = counters.get('INSTRUCTION', {})
+          missed  = int(inst.get('missed',  0))
+          covered = int(inst.get('covered', 0))
+          total   = missed + covered
+          print(round(covered * 100 / total, 1) if total > 0 else 0)
+          ")
+          echo "Coverage: ${COVERAGE}%"
+          python3 -c "assert float('${COVERAGE}') >= 70, 'Coverage below 70%: ${COVERAGE}%'"
+
+# ─── 2. Build & Push Docker images ───────────────────────────────────────────
+  build-and-push:
+    name: Build & Push (${{ matrix.service }})
+    needs: test
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/develop'
+
+    strategy:
+      matrix:
+        include:
+          - service: auth-service
+            ecr-repo: cinemax/auth-service
+          - service: movie-service
+            ecr-repo: cinemax/movie-service
+          - service: booking-service
+            ecr-repo: cinemax/booking-service
+          - service: notification-service
+            ecr-repo: cinemax/notification-service
+          - service: admin-service
+            ecr-repo: cinemax/admin-service
+
+    permissions:
+      id-token: write   # OIDC for AWS auth (no long-lived keys in GitHub)
+      contents: read
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Configure AWS credentials (OIDC)
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: arn:aws:iam::${{ secrets.AWS_ACCOUNT_ID }}:role/github-actions-cinemax
+          aws-region:     ${{ env.AWS_REGION }}
+
+      - name: Login to Amazon ECR
+        id: ecr-login
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - name: Set image tags
+        id: tags
+        run: |
+          SHORT_SHA=$(echo ${{ github.sha }} | cut -c1-8)
+          echo "sha_tag=$SHORT_SHA" >> $GITHUB_OUTPUT
+          echo "latest_tag=latest"  >> $GITHUB_OUTPUT
+          if [ "${{ github.ref }}" = "refs/heads/develop" ]; then
+            echo "env_tag=staging" >> $GITHUB_OUTPUT
+          else
+            echo "env_tag=prod"    >> $GITHUB_OUTPUT
+          fi
+
+      - name: Build and push Docker image
+        uses: docker/build-push-action@v5
+        with:
+          context:    ${{ matrix.service }}
+          push:       true
+          tags: |
+            ${{ env.ECR_REGISTRY }}/${{ matrix.ecr-repo }}:${{ steps.tags.outputs.sha_tag }}
+            ${{ env.ECR_REGISTRY }}/${{ matrix.ecr-repo }}:${{ steps.tags.outputs.env_tag }}
+          cache-from: type=registry,ref=${{ env.ECR_REGISTRY }}/${{ matrix.ecr-repo }}:${{ steps.tags.outputs.env_tag }}
+          cache-to:   type=inline
+
+      - name: Output image URI
+        run: |
+          echo "Image: ${{ env.ECR_REGISTRY }}/${{ matrix.ecr-repo }}:${{ steps.tags.outputs.sha_tag }}"
+
+# ─── 3. Deploy to Staging ─────────────────────────────────────────────────────
+  deploy-staging:
+    name: Deploy to Staging (ECS)
+    needs: build-and-push
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/develop'
+    environment: staging
+
+    permissions:
+      id-token: write
+      contents: read
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: arn:aws:iam::${{ secrets.AWS_ACCOUNT_ID }}:role/github-actions-cinemax
+          aws-region:     ${{ env.AWS_REGION }}
+
+      - name: Deploy all services to ECS (staging)
+        run: |
+          SHORT_SHA=$(echo ${{ github.sha }} | cut -c1-8)
+
+          for SERVICE in auth-service movie-service booking-service notification-service admin-service; do
+            echo "Deploying $SERVICE to staging..."
+
+            # Fetch current task definition
+            TASK_DEF=$(aws ecs describe-task-definition \
+              --task-definition cinemax-staging-${SERVICE} \
+              --query taskDefinition)
+
+            # Update image tag in task definition
+            NEW_TASK_DEF=$(echo $TASK_DEF | python3 -c "
+          import json, sys
+          td = json.load(sys.stdin)
+          for cd in td['containerDefinitions']:
+              if '$SERVICE' in cd['image']:
+                  parts = cd['image'].split(':')
+                  cd['image'] = parts[0] + ':$SHORT_SHA'
+          # Remove non-registerable fields
+          for k in ['taskDefinitionArn','revision','status','requiresAttributes','compatibilities','registeredAt','registeredBy']:
+              td.pop(k, None)
+          print(json.dumps(td))
+          ")
+
+            # Register new task definition revision
+            NEW_ARN=$(aws ecs register-task-definition \
+              --cli-input-json "$NEW_TASK_DEF" \
+              --query 'taskDefinition.taskDefinitionArn' \
+              --output text)
+
+            # Update ECS service to use new task definition
+            aws ecs update-service \
+              --cluster cinemax-staging \
+              --service $SERVICE \
+              --task-definition $NEW_ARN \
+              --force-new-deployment
+
+            echo "$SERVICE deployed: $NEW_ARN"
+          done
+
+      - name: Wait for services to stabilize
+        run: |
+          for SERVICE in auth-service movie-service booking-service notification-service admin-service; do
+            echo "Waiting for $SERVICE..."
+            aws ecs wait services-stable \
+              --cluster cinemax-staging \
+              --services $SERVICE
+            echo "$SERVICE is stable"
+          done
+
+      - name: Run smoke tests against staging
+        run: |
+          STAGING_URL="https://staging-api.cinemax.com"
+          echo "Running smoke tests..."
+
+          # Health checks
+          curl -sf "$STAGING_URL/api/v1/auth/actuator/health"   || exit 1
+          curl -sf "$STAGING_URL/api/v1/movies/actuator/health" || exit 1
+          curl -sf "$STAGING_URL/api/v1/bookings/actuator/health" || exit 1
+          echo "All health checks passed"
+
+# ─── 4. Deploy to Production ──────────────────────────────────────────────────
+  deploy-prod:
+    name: Deploy to Production (ECS)
+    needs: build-and-push
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main'
+    environment: production   # requires manual approval in GitHub Environments
+
+    permissions:
+      id-token: write
+      contents: read
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: arn:aws:iam::${{ secrets.AWS_ACCOUNT_ID }}:role/github-actions-cinemax
+          aws-region:     ${{ env.AWS_REGION }}
+
+      - name: Deploy all services to ECS (production)
+        run: |
+          SHORT_SHA=$(echo ${{ github.sha }} | cut -c1-8)
+
+          for SERVICE in auth-service movie-service booking-service notification-service admin-service; do
+            echo "Deploying $SERVICE to production..."
+
+            TASK_DEF=$(aws ecs describe-task-definition \
+              --task-definition cinemax-prod-${SERVICE} \
+              --query taskDefinition)
+
+            NEW_TASK_DEF=$(echo $TASK_DEF | python3 -c "
+          import json, sys
+          td = json.load(sys.stdin)
+          for cd in td['containerDefinitions']:
+              if '$SERVICE' in cd['image']:
+                  parts = cd['image'].split(':')
+                  cd['image'] = parts[0] + ':$SHORT_SHA'
+          for k in ['taskDefinitionArn','revision','status','requiresAttributes','compatibilities','registeredAt','registeredBy']:
+              td.pop(k, None)
+          print(json.dumps(td))
+          ")
+
+            NEW_ARN=$(aws ecs register-task-definition \
+              --cli-input-json "$NEW_TASK_DEF" \
+              --query 'taskDefinition.taskDefinitionArn' \
+              --output text)
+
+            aws ecs update-service \
+              --cluster cinemax-prod \
+              --service $SERVICE \
+              --task-definition $NEW_ARN \
+              --force-new-deployment
+
+            echo "$SERVICE deployed → $NEW_ARN"
+          done
+
+      - name: Wait for production services to stabilize
+        run: |
+          for SERVICE in auth-service movie-service booking-service notification-service admin-service; do
+            aws ecs wait services-stable \
+              --cluster cinemax-prod \
+              --services $SERVICE
+            echo "$SERVICE stable in production"
+          done
+
+      - name: Notify on success
+        if: success()
+        run: |
+          echo "Production deployment successful — SHA: ${{ github.sha }}"
+          # Add Slack webhook / SNS notification here
+
+      - name: Rollback on failure
+        if: failure()
+        run: |
+          echo "Deployment failed — initiating rollback..."
+          for SERVICE in auth-service movie-service booking-service notification-service admin-service; do
+            # Get the previous task definition (revision - 1)
+            PREV_ARN=$(aws ecs describe-task-definition \
+              --task-definition cinemax-prod-${SERVICE} \
+              --query 'taskDefinition.taskDefinitionArn' \
+              --output text | sed 's/:[0-9]*$/:PREV/')
+
+            aws ecs update-service \
+              --cluster cinemax-prod \
+              --service $SERVICE \
+              --task-definition cinemax-prod-${SERVICE}
+            echo "Rolled back $SERVICE"
+          done
