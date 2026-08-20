@@ -34,7 +34,7 @@ spring:
       time-to-live: 300000    # 5-minute cache for analytics queries
 
   flyway:
-    enabled: true
+    enabled: false
     locations: classpath:db/migration
     baseline-on-migrate: true
 
@@ -47,6 +47,11 @@ springdoc:
     path: /v3/api-docs
   swagger-ui:
     path: /swagger-ui.html
+
+eureka:
+  client:
+    service-url:
+      defaultZone: ${EUREKA_URL}
 
 logging:
   level:

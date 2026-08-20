@@ -77,6 +77,12 @@ kafka:
     payment-failed:    payment.failed
     seat-released:     seat.released
 
+
+eureka:
+  client:
+    service-url:
+      defaultZone: ${EUREKA_URL}
+
 logging:
   level:
     com.cinemax: DEBUG

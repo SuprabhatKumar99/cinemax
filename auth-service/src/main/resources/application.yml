@@ -41,6 +41,11 @@ jwt:
   refresh-token-expiry-ms: 604800000    # 7 days
   issuer: cinemax
 
+eureka:
+  client:
+    service-url:
+      defaultZone: ${EUREKA_URL}
+
 logging:
   level:
     com.cinemax: DEBUG

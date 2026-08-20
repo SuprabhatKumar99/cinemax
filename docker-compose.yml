@@ -169,6 +169,24 @@ services:
   # Microservices                                           |
   #=========================================================+
 
+  #<===================Service Registry========================>
+  service-registry:
+    build:
+      context: ./service-registry
+      dockerfile: Dockerfile
+    container_name: cx-service-registry
+    ports:
+      - "8761:8761"
+    environment:
+      EUREKA_USER: ${EUREKA_USER}
+      EUREKA_PASSWORD: ${EUREKA_PASSWORD}
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://eureka:eureka-secret@localhost:8761/actuator/health"]
+      interval: 15s
+      timeout:  5s
+      retries:  5
+      start_period: 30s
+
   #<===================Auth Service========================>
   auth-service:
     build:
@@ -184,6 +202,7 @@ services:
       REDIS_PORT: ${REDIS_PORT}
       REDIS_PASSWORD: ${REDIS_PASSWORD}
       JWT_SECRET: ${JWT_SECRET}
+      EUREKA_URL: ${EUREKA_URL}
     ports:
       - "8081:8081"
     depends_on:
@@ -210,6 +229,7 @@ services:
       ELASTICSEARCH_URI: ${ELASTICSEARCH_URI}
       ELASTICSEARCH_USER: ${ELASTICSEARCH_USER}
       ELASTICSEARCH_PASSWORD: ${ELASTICSEARCH_PASSWORD}
+      EUREKA_URL: ${EUREKA_URL}
       
     ports:
       - "8082:8082"
@@ -218,6 +238,7 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
+    restart: on-failure
 
   #<===================Booking Service========================>
   booking-service:
@@ -240,6 +261,7 @@ services:
       RAZORPAY_KEY_ID: ${RAZORPAY_KEY_ID:-}
       RAZORPAY_KEY_SECRET: ${RAZORPAY_KEY_SECRET:-}
       RAZORPAY_WEBHOOK_SECRET: ${RAZORPAY_WEBHOOK_SECRET:-}
+      EUREKA_URL: ${EUREKA_URL}
     depends_on:
       postgres-booking:
         condition: service_healthy
@@ -271,6 +293,7 @@ services:
       TWILIO_ACCOUNT_SID: ${TWILIO_ACCOUNT_SID:-}
       TWILIO_AUTH_TOKEN: ${TWILIO_AUTH_TOKEN:-}
       TWILIO_FROM_NUMBER: ${TWILIO_FROM_NUMBER:-}
+      EUREKA_URL: ${EUREKA_URL}
     depends_on:
       postgres-notification:
         condition: service_healthy
@@ -278,7 +301,7 @@ services:
         condition: service_healthy
     restart: on-failure
 
-#<===================Notification Service========================>
+#<===================Admin Service========================>
   admin-service:
     build: 
       context: ./admin-service
@@ -294,6 +317,7 @@ services:
       REDIS_PORT: ${REDIS_PORT}
       REDIS_PASSWORD: ${REDIS_PASSWORD}
       JWT_SECRET: ${JWT_SECRET}
+      EUREKA_URL: ${EUREKA_URL}
     depends_on:
       postgres-admin:
         condition: service_healthy
@@ -308,7 +332,10 @@ services:
     container_name: cx-api-gateway
     ports:
       - "8080:8080"
-    
+    environment:
+      EUREKA_URL: ${EUREKA_URL}
+  
+  
   
 volumes:
   redis-data:
