@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Booking Cancelled</title>
+  <style>
+    body { margin: 0; padding: 0; background: #f4f4f4; font-family: 'Helvetica Neue', Arial, sans-serif; }
+    .wrapper { max-width: 600px; margin: 40px auto; background: #ffffff; border-radius: 8px; overflow: hidden; box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
+    .header { background: #1a1a2e; padding: 32px 40px; text-align: center; }
+    .header h1 { color: #e94560; margin: 0; font-size: 28px; letter-spacing: 2px; }
+    .header p  { color: #a0a0b0; margin: 6px 0 0; font-size: 13px; }
+    .hero { background: linear-gradient(135deg, #555, #333); padding: 28px 40px; }
+    .hero h2 { color: #ffffff; margin: 0; font-size: 22px; }
+    .hero p  { color: rgba(255,255,255,0.75); margin: 6px 0 0; font-size: 14px; }
+    .body { padding: 32px 40px; }
+    .detail-row { display: flex; justify-content: space-between; padding: 12px 0; border-bottom: 1px solid #f0f0f0; font-size: 14px; }
+    .detail-row:last-child { border-bottom: none; }
+    .label { color: #888; font-weight: 500; }
+    .value { color: #222; font-weight: 600; }
+    .ref-box { background: #f8f8f8; border: 2px dashed #ccc; border-radius: 8px; padding: 16px 24px; text-align: center; margin: 24px 0; }
+    .ref-box .ref { font-size: 26px; font-weight: 700; color: #888; letter-spacing: 4px; }
+    .ref-box small { color: #aaa; font-size: 12px; display: block; margin-top: 4px; }
+    .info-box { background: #fff8e1; border-left: 4px solid #f9a825; padding: 14px 20px; border-radius: 0 6px 6px 0; margin: 16px 0; font-size: 14px; color: #555; }
+    .cta-btn { display: block; width: fit-content; margin: 24px auto; padding: 14px 32px; background: #e94560; color: #ffffff; text-decoration: none; border-radius: 6px; font-size: 15px; font-weight: 600; text-align: center; }
+    .footer { background: #f8f8f8; padding: 24px 40px; text-align: center; font-size: 12px; color: #aaa; border-top: 1px solid #eee; }
+    .footer a { color: #e94560; text-decoration: none; }
+  </style>
+</head>
+<body>
+<div class="wrapper">
+
+  <div class="header">
+    <h1>CINEMAX</h1>
+    <p>Your movie experience awaits</p>
+  </div>
+
+  <div class="hero">
+    <h2>Booking Cancelled</h2>
+    <p th:text="'Hi ' + ${userName} + ', your booking has been cancelled.'">Hi User, your booking has been cancelled.</p>
+  </div>
+
+  <div class="body">
+
+    <div class="ref-box">
+      <div class="ref" th:text="${bookingRef}">CX-A3F9K2</div>
+      <small>Cancelled booking reference</small>
+    </div>
+
+    <div class="detail-row">
+      <span class="label">Movie</span>
+      <span class="value" th:text="${movieTitle}">Movie Title</span>
+    </div>
+    <div class="detail-row">
+      <span class="label">Reason</span>
+      <span class="value" th:text="${reason}">User requested</span>
+    </div>
+
+    <div class="info-box">
+      If a refund is applicable, it will be credited to your original payment method within <strong>5–7 business days</strong>.
+    </div>
+
+    <a class="cta-btn" href="https://cinemax.com/movies">Browse Movies Again</a>
+
+  </div>
+
+  <div class="footer">
+    <p>Questions? Email <a href="mailto:support@cinemax.com">support@cinemax.com</a></p>
+    <p>© 2025 CinemaX. All rights reserved.</p>
+  </div>
+
+</div>
+</body>
+</html>

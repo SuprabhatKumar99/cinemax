@@ -1,0 +1,83 @@
+server:
+  port: 8083
+
+spring:
+  application:
+    name: booking-service
+
+  datasource:
+    url: ${DB_URL}
+    username: ${DB_USERNAME:postgres}
+    password: ${DB_PASSWORD:postgres}
+    hikari:
+      maximum-pool-size: 20
+      minimum-idle: 5
+
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    show-sql: false
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:}
+      timeout: 2000ms
+      lettuce:
+        pool:
+          max-active: 20
+          max-idle: 10
+
+  kafka:
+    bootstrap-servers: ${KAFKA_BROKERS:kafka:9092}
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+      acks: all                     # wait for all replicas
+      retries: 3
+      properties:
+        enable.idempotence: true    # exactly-once semantics
+    consumer:
+      group-id: booking-service
+      auto-offset-reset: earliest
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.springframework.kafka.support.serializer.JsonDeserializer
+      properties:
+        spring.json.trusted.packages: "com.cinemax.*"
+
+jwt:
+  secret: ${JWT_SECRET}
+  issuer: ${JWT_ISSUER:cinemax}
+
+# Internal service URLs
+services:
+  movie-service-url: ${MOVIE_SERVICE_URL:http://localhost:8082}
+
+# Seat lock config
+seat-lock:
+  ttl-seconds: 300          # 5 minutes
+  max-seats-per-booking: 10
+
+# Razorpay
+razorpay:
+  key-id: ${RAZORPAY_KEY_ID:}
+  key-secret: ${RAZORPAY_KEY_SECRET:}
+  currency: INR
+  webhook-secret: ${RAZORPAY_WEBHOOK_SECRET:}
+
+# Kafka topics
+kafka:
+  topics:
+    booking-confirmed: booking.confirmed
+    booking-cancelled: booking.cancelled
+    payment-failed:    payment.failed
+    seat-released:     seat.released
+
+logging:
+  level:
+    com.cinemax: DEBUG
+    org.springframework.kafka: INFO

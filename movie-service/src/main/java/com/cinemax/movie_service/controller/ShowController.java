@@ -1,5 +1,6 @@
 package com.cinemax.movie_service.controller;
 
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.UUID;
 
@@ -17,6 +18,7 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.cinemax.movie_service.dto.request.CreateShowRequest;
+import com.cinemax.movie_service.dto.response.PriceResponse;
 import com.cinemax.movie_service.dto.response.ShowResponse;
 import com.cinemax.movie_service.service.ShowService;
 
@@ -60,5 +62,15 @@ public class ShowController {
     @Operation(summary = "Cancel a show")
     public void cancel(@PathVariable UUID id) {
         showService.cancel(id);
+    }
+
+    @GetMapping("/{id}/price/{seatType}")
+    public ResponseEntity<PriceResponse> getSeatPrice(
+            @PathVariable UUID id,
+            @PathVariable String seatType) {
+
+        BigDecimal price = showService.getSeatPrice(id, seatType);
+
+        return ResponseEntity.ok(new PriceResponse(price));
     }
 }

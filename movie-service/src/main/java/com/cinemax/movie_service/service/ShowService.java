@@ -1,5 +1,6 @@
 package com.cinemax.movie_service.service;
 
+import java.math.BigDecimal;
 import java.time.DayOfWeek;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -175,5 +176,28 @@ public class ShowService {
             s.getLanguage(), s.getSubtitleLanguage(),
             s.getPricing(), s.getAvailableSeats(), s.getStatus()
         );
+    }
+
+
+    public BigDecimal getSeatPrice(UUID showId, String seatType) {
+
+        Show show = showRepository.findById(showId)
+                .orElseThrow(() ->
+                        new ResourceNotFoundException(
+                                "Show not found: " + showId));
+
+        if (show.getPricing() == null) {
+            throw new ResourceNotFoundException(
+                    "No pricing configured for show: " + showId);
+        }
+
+        BigDecimal price = show.getPricing().get(seatType);
+
+        if (price == null) {
+            throw new ResourceNotFoundException(
+                    "No pricing configured for seat type: " + seatType);
+        }
+
+        return price;
     }
 }

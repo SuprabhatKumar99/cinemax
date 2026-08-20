@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Payment Failed</title>
+  <style>
+    body { margin: 0; padding: 0; background: #f4f4f4; font-family: 'Helvetica Neue', Arial, sans-serif; }
+    .wrapper { max-width: 600px; margin: 40px auto; background: #ffffff; border-radius: 8px; overflow: hidden; box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
+    .header { background: #1a1a2e; padding: 32px 40px; text-align: center; }
+    .header h1 { color: #e94560; margin: 0; font-size: 28px; letter-spacing: 2px; }
+    .header p  { color: #a0a0b0; margin: 6px 0 0; font-size: 13px; }
+    .hero { background: linear-gradient(135deg, #c62828, #b71c1c); padding: 28px 40px; }
+    .hero h2 { color: #ffffff; margin: 0; font-size: 22px; }
+    .hero p  { color: rgba(255,255,255,0.8); margin: 6px 0 0; font-size: 14px; }
+    .body { padding: 32px 40px; }
+    .detail-row { display: flex; justify-content: space-between; padding: 12px 0; border-bottom: 1px solid #f0f0f0; font-size: 14px; }
+    .detail-row:last-child { border-bottom: none; }
+    .label { color: #888; font-weight: 500; }
+    .value { color: #222; font-weight: 600; }
+    .error-box { background: #fce4e4; border-left: 4px solid #e53935; padding: 14px 20px; border-radius: 0 6px 6px 0; margin: 16px 0; font-size: 14px; color: #c62828; }
+    .steps-box { background: #f1f8e9; border-left: 4px solid #7cb342; padding: 14px 20px; border-radius: 0 6px 6px 0; margin: 16px 0; }
+    .steps-box h4 { margin: 0 0 8px; font-size: 13px; color: #558b2f; text-transform: uppercase; letter-spacing: 1px; }
+    .steps-box ol { margin: 0; padding-left: 18px; font-size: 14px; color: #555; }
+    .steps-box li { margin-bottom: 4px; }
+    .cta-btn { display: block; width: fit-content; margin: 24px auto; padding: 14px 32px; background: #e94560; color: #ffffff; text-decoration: none; border-radius: 6px; font-size: 15px; font-weight: 600; }
+    .footer { background: #f8f8f8; padding: 24px 40px; text-align: center; font-size: 12px; color: #aaa; border-top: 1px solid #eee; }
+    .footer a { color: #e94560; text-decoration: none; }
+  </style>
+</head>
+<body>
+<div class="wrapper">
+
+  <div class="header">
+    <h1>CINEMAX</h1>
+    <p>Your movie experience awaits</p>
+  </div>
+
+  <div class="hero">
+    <h2>Payment Failed ⚠️</h2>
+    <p th:text="'Hi ' + ${userName} + ', we couldn\'t process your payment.'">Hi User, we couldn't process your payment.</p>
+  </div>
+
+  <div class="body">
+
+    <div class="detail-row">
+      <span class="label">Booking Reference</span>
+      <span class="value" th:text="${bookingRef}">CX-A3F9K2</span>
+    </div>
+    <div class="detail-row">
+      <span class="label">Movie</span>
+      <span class="value" th:text="${movieTitle}">Movie Title</span>
+    </div>
+
+    <div class="error-box">
+      <strong>Reason:</strong> <span th:text="${reason}">Payment declined by bank</span>
+    </div>
+
+    <div class="steps-box">
+      <h4>What to do next</h4>
+      <ol>
+        <li>Check your card details and available balance</li>
+        <li>Try a different payment method (UPI, Net Banking, or another card)</li>
+        <li>Re-book your seats — they've been released back to the pool</li>
+        <li>Contact your bank if the issue persists</li>
+      </ol>
+    </div>
+
+    <a class="cta-btn" th:href="${retryUrl}" href="#">Book Again</a>
+
+  </div>
+
+  <div class="footer">
+    <p>Need help? Email <a href="mailto:support@cinemax.com">support@cinemax.com</a></p>
+    <p>© 2025 CinemaX. All rights reserved.</p>
+  </div>
+
+</div>
+</body>
+</html>

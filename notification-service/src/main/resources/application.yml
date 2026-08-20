@@ -1,0 +1,59 @@
+server:
+  port: 8084
+
+spring:
+  application:
+    name: notification-service
+
+  datasource:
+    url: ${DB_URL}
+    username: ${DB_USERNAME:postgres}
+    password: ${DB_PASSWORD:postgres}
+    hikari:
+      maximum-pool-size: 10
+
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    show-sql: false
+
+  kafka:
+    bootstrap-servers: ${KAFKA_BROKERS:localhost:9092}
+    consumer:
+      group-id: notification-service
+      auto-offset-reset: earliest
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.springframework.kafka.support.serializer.JsonDeserializer
+      properties:
+        spring.json.trusted.packages: "com.cinemax.*"
+    listener:
+      ack-mode: MANUAL_IMMEDIATE    # manual ack — only commit after notification sent
+
+  thymeleaf:
+    prefix: classpath:/templates/email/
+    suffix: .html
+
+# SendGrid
+sendgrid:
+  api-key: ${SENDGRID_API_KEY:}
+  from-email: ${SENDGRID_FROM_EMAIL:noreply@cinemax.com}
+  from-name: CinemaX
+
+# Twilio
+twilio:
+  account-sid:  ${TWILIO_ACCOUNT_SID:}
+  auth-token:   ${TWILIO_AUTH_TOKEN:}
+  from-number:  ${TWILIO_FROM_NUMBER:}
+
+# Kafka topics
+kafka:
+  topics:
+    booking-confirmed: booking.confirmed
+    booking-cancelled: booking.cancelled
+    payment-failed:    payment.failed
+    seat-released:     seat.released
+
+logging:
+  level:
+    com.cinemax: DEBUG
+    org.springframework.kafka: INFO
