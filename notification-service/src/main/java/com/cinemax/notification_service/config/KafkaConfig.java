@@ -18,9 +18,9 @@ import org.springframework.kafka.listener.DefaultErrorHandler;
 import org.springframework.kafka.support.serializer.JsonDeserializer;
 import org.springframework.util.backoff.FixedBackOff;
 
-import com.cinemax.notification_service.dto.BookingCancelledEvent;
-import com.cinemax.notification_service.dto.BookingConfirmedEvent;
-import com.cinemax.notification_service.dto.PaymentFailedEvent;
+import com.cinemax.notification_service.event.BookingCancelledEvent;
+import com.cinemax.notification_service.event.BookingConfirmedEvent;
+import com.cinemax.notification_service.event.PaymentFailedEvent;
 
 import lombok.extern.slf4j.Slf4j;
 
@@ -43,9 +43,29 @@ public class KafkaConfig {
     //  Shared consumer factory builder
     // ------------------------------------------------------------------ //
 
+    // private <T> ConsumerFactory<String, T> consumerFactory(Class<T> valueType) {
+    //     JsonDeserializer<T> deserializer = new JsonDeserializer<>(valueType);
+    //     deserializer.addTrustedPackages("com.cinemax.*");
+    //     deserializer.setUseTypeMapperForKey(false);
+
+    //     return new DefaultKafkaConsumerFactory<>(
+    //         Map.of(
+    //             ConsumerConfig.BOOTSTRAP_SERVERS_CONFIG,  bootstrapServers,
+    //             ConsumerConfig.GROUP_ID_CONFIG,           "notification-service",
+    //             ConsumerConfig.AUTO_OFFSET_RESET_CONFIG,  "earliest",
+    //             ConsumerConfig.ENABLE_AUTO_COMMIT_CONFIG, false,
+    //             ConsumerConfig.MAX_POLL_RECORDS_CONFIG,   10
+    //         ),
+    //         new StringDeserializer(),
+    //         deserializer
+    //     );
+    // }
     private <T> ConsumerFactory<String, T> consumerFactory(Class<T> valueType) {
+
         JsonDeserializer<T> deserializer = new JsonDeserializer<>(valueType);
+
         deserializer.addTrustedPackages("com.cinemax.*");
+        deserializer.setUseTypeHeaders(false);
         deserializer.setUseTypeMapperForKey(false);
 
         return new DefaultKafkaConsumerFactory<>(

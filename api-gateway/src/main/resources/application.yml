@@ -5,62 +5,130 @@ spring:
   application:
     name: api-gateway
 
+
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD}
+
+  # cloud:
+  #   gateway:
+  #     server:
+  #       webmvc:
   cloud:
     gateway:
       server:
-        webmvc:
+        webflux:
+        
+          # Enable service discovery routing (lb://service-name)
+          discovery:
+            locator:
+              enabled:            false    # manual routes only — more control
+              lower-case-service-id: true
+
+          # Default filters applied to EVERY route
+          default-filters:
+            - name: RequestRateLimiter
+              args:
+                redis-rate-limiter: "#{@defaultRateLimiter}"
+                key-resolver:       "#{@userKeyResolver}"
+            - name: CircuitBreaker
+              args:
+                name:          defaultCB
+                fallbackUri:   forward:/fallback
+
+            - AddResponseHeader=X-Gateway, CinemaX
+            - DedupeResponseHeader=Access-Control-Allow-Origin Access-Control-Allow-Credentials
+
           routes:
             # Auth endpoints stay public/private according to auth-service security.
-            - id: auth-service
+            - id: auth-register-login
               # uri: ${AUTH_SERVICE_URL:http://cx-auth-service:8081} #lb://auth-service
               uri: ${AUTH_SERVICE_URL:lb://auth-service}
               predicates:
+                - Path=/api/v1/auth/register, /api/v1/auth/login, /api/v1/auth/refresh
+              filters:
+                - name: RequestRateLimiter
+                  args:
+                    redis-rate-limiter: "#{@authRateLimiter}"    # stricter: 5 req/s
+                    key-resolver:       "#{@userKeyResolver}"
+                - name: CircuitBreaker
+                  args:
+                    name:        authCB
+                    fallbackUri: forward:/fallback
+    
+            - id: auth-protected
+              uri: ${AUTH_SERVICE_URL:lb://auth-service}
+              predicates:
                 - Path=/api/v1/auth/**
+              filters:
+                - name: CircuitBreaker
+                  args:
+                    name:        authCB
+                    fallbackUri: forward:/fallback
 
             # Movie service receives the original Authorization header.
             # Movie-service itself validates the JWT, so the gateway does not
             # need to call auth-service for every request.
+
+            # ─── Movie Service ───────────────────────────────────────────────
+            - id: movie-search
+              uri: ${MOVIE_SERVICE_URL:lb://movie-service}
+              predicates:
+                - Path=/api/v1/movies/search/**
+              filters:
+                - name: RequestRateLimiter
+                  args:
+                    redis-rate-limiter: "#{@searchRateLimiter}"  # relaxed: 50 req/s
+                    key-resolver:       "#{@userKeyResolver}"
+                - name: CircuitBreaker
+                  args:
+                    name:        movieCB
+                    fallbackUri: forward:/fallback
+    
             - id: movie-service
               uri: ${MOVIE_SERVICE_URL:lb://movie-service}
               predicates:
-                - Path=/api/v1/movies/**
+                - Path=/api/v1/movies/**, /api/v1/theaters/**, /api/v1/shows/**
+              filters:
+                - name: CircuitBreaker
+                  args:
+                    name:        movieCB
+                    fallbackUri: forward:/fallback
 
-            - id: movie-search-service
-              uri: ${MOVIE_SERVICE_URL:lb://movie-service}
-              predicates:
-                - Path=/api/v1/search/**
 
-            - id: show-service
-              uri: ${MOVIE_SERVICE_URL:lb://movie-service}
-              predicates:
-                - Path=/api/v1/shows/**
+           
 
-            - id: theater-service
-              uri: ${MOVIE_SERVICE_URL:lb://movie-service}
-              predicates:
-                - Path=/api/v1/theaters/**
-
+            # ─── Booking Service ─────────────────────────────────────────────
             - id: booking-service
-              uri: ${BOOKING_SERVICE_URL:lb://booking-service}  
+              uri: ${BOOKING_SERVICE_URL:lb://booking-service} 
               predicates:
-                - Path=/api/v1/bookings/**
+                - Path=/api/v1/bookings/**, /api/v1/payments/**, /api/v1/webhooks/**
+              filters:
+                - name: CircuitBreaker
+                  args:
+                    name:        bookingCB
+                    fallbackUri: forward:/fallback
 
-            - id: payment-service
-              uri: ${BOOKING_SERVICE_URL:lb://booking-service}  
-              predicates:
-                - Path=/api/v1/payments/**
-
-            - id: webhook-service
-              uri: ${BOOKING_SERVICE_URL:lb://booking-service}  
-              predicates:
-                - Path=/api/v1/webhooks/**
-
+            # ─── Admin Service ───────────────────────────────────────────────
             - id: admin-service
-              uri: ${ADMIN_SERVICE_URL:lb://admin-service}
+              uri: lb://admin-service
               predicates:
                 - Path=/api/v1/admin/**
+              filters:
+                - name: CircuitBreaker
+                  args:
+                    name:        adminCB
+                    fallbackUri: forward:/fallback
+    
+          # Resilience4j circuit breaker config
+          httpclient:
+            connect-timeout: 2000
+            response-timeout: 10s
 
           globalcors:
+            add-to-simple-url-handler-mapping: true
             cors-configurations:
               '[/**]':
                 allowedOrigins:
@@ -82,6 +150,39 @@ eureka:
   client:
     service-url:
       defaultZone: ${EUREKA_URL}
+
+
+# JWT secret (gateway validates tokens centrally)
+jwt:
+  secret: ${JWT_SECRET}
+  issuer: ${JWT_ISSUER:cinemax}
+ 
+# Resilience4j circuit breaker instances
+resilience4j:
+  circuitbreaker:
+    instances:
+      defaultCB:
+        slidingWindowSize:          10
+        failureRateThreshold:       50
+        waitDurationInOpenState:    10s
+        permittedNumberOfCallsInHalfOpenState: 3
+      authCB:
+        slidingWindowSize:          5
+        failureRateThreshold:       60
+        waitDurationInOpenState:    5s
+      movieCB:
+        slidingWindowSize:          20
+        failureRateThreshold:       40
+        waitDurationInOpenState:    15s
+      bookingCB:
+        slidingWindowSize:          10
+        failureRateThreshold:       30   # stricter — booking errors are critical
+        waitDurationInOpenState:    20s
+      adminCB:
+        slidingWindowSize:          5
+        failureRateThreshold:       70
+        waitDurationInOpenState:    30s
+ 
 
 management:
   endpoints:

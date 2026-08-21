@@ -1,6 +1,7 @@
 package com.cinemax.notification_service.service;
 
 import java.io.IOException;
+import java.util.HashMap;
 import java.util.Map;
 
 import org.springframework.beans.factory.annotation.Value;
@@ -38,19 +39,23 @@ public class EmailService {
     // ------------------------------------------------------------------ //
 
     public void sendBookingConfirmation(BookingConfirmationEmailData data) {
-        String html = renderTemplate("booking-confirmation", Map.ofEntries(
-            Map.entry("bookingRef",  data.bookingRef()),
-            Map.entry("movieTitle",  data.movieTitle()),
-            Map.entry("theaterName", data.theaterName()),
-            Map.entry("theaterCity", data.theaterCity()),
-            Map.entry("screenName",  data.screenName()),
-            Map.entry("showDate",    data.showDate()),
-            Map.entry("showTime",    data.showTime()),
-            Map.entry("seats",       data.seats()),
-            Map.entry("totalAmount", data.totalAmount()),
-            Map.entry("qrCodeUrl",   data.qrCodeUrl()),
-            Map.entry("userName",    data.userName())
-        ));
+    
+        Map<String, Object> variables = new HashMap<>();
+
+        variables.put("bookingRef", data.bookingRef());
+        variables.put("movieTitle", data.movieTitle());
+        variables.put("theaterName", data.theaterName());
+        variables.put("theaterCity", data.theaterCity());
+        variables.put("screenName", data.screenName());
+        variables.put("showDate", data.showDate());
+        variables.put("showTime", data.showTime());
+        variables.put("seats", data.seats());
+        variables.put("totalAmount", data.totalAmount());
+        variables.put("qrCodeUrl", data.qrCodeUrl());
+        variables.put("userName", data.userName());
+        
+        String html = renderTemplate("booking-confirmed", variables);
+
         send(data.toEmail(), data.userName(),
              "Your booking is confirmed! 🎬 " + data.movieTitle(), html);
         log.info("Booking confirmation email sent to {}", data.toEmail());

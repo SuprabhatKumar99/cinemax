@@ -170,7 +170,7 @@ public class ShowService {
         Movie   m  = s.getMovie();
         return new ShowResponse(
             s.getId(), m.getId(), m.getTitle(), m.getPosterUrl(), m.getDurationMinutes(),
-            sc.getId(), sc.getName(), sc.getType(),
+            sc.getId(), sc.getName(), sc.getType(), sc.getLayout(),
             t.getId(), t.getName(), t.getCity(),
             s.getStartTime(), s.getEndTime(),
             s.getLanguage(), s.getSubtitleLanguage(),

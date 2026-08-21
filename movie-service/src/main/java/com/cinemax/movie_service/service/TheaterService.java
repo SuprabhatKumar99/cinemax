@@ -58,20 +58,45 @@ public class TheaterService {
             .stream().map(this::toResponse).toList();
     }
 
+    // @Transactional
+    // public ScreenResponse addScreen(UUID theaterId, CreateScreenRequest req) {
+    //     Theater theater = findOrThrow(theaterId);
+
+    //     Screen screen = Screen.builder()
+    //         .name(req.name())
+    //         .type(req.type())
+    //         .totalSeats(req.totalSeats())
+    //         .layout(req.layout())
+    //         .theater(theater)
+    //         .build();
+
+    //     screen = screenRepository.save(screen);
+    //     log.info("Screen added: id={}, theater={}", screen.getId(), theaterId);
+    //     return toScreenResponse(screen);
+    // }
     @Transactional
     public ScreenResponse addScreen(UUID theaterId, CreateScreenRequest req) {
         Theater theater = findOrThrow(theaterId);
+
+        Object layout = buildSeatLayout(req.layout());
 
         Screen screen = Screen.builder()
             .name(req.name())
             .type(req.type())
             .totalSeats(req.totalSeats())
-            .layout(req.layout())
+            .layout(layout)
             .theater(theater)
             .build();
 
         screen = screenRepository.save(screen);
-        log.info("Screen added: id={}, theater={}", screen.getId(), theaterId);
+
+        log.info(
+            "Screen added: id={}, theater={}, seats={}",
+            screen.getId(),
+            theaterId,
+            screen.getTotalSeats()
+        );
+
         return toScreenResponse(screen);
     }
 
@@ -107,5 +132,77 @@ public class TheaterService {
             s.getId(), s.getName(), s.getType(),
             s.getTotalSeats(), s.getLayout(), s.isActive()
         );
+    }
+
+    // Helpers
+    @SuppressWarnings("unchecked")
+    private Object buildSeatLayout(Object originalLayout) {
+
+        if (!(originalLayout instanceof java.util.Map<?, ?> root)) {
+            throw new IllegalArgumentException(
+                "Invalid screen layout: expected JSON object"
+            );
+        }
+
+        Object rowsObject = root.get("rows");
+
+        if (!(rowsObject instanceof List<?> rows)) {
+            throw new IllegalArgumentException(
+                "Invalid screen layout: 'rows' must be an array"
+            );
+        }
+
+        for (Object rowObject : rows) {
+
+            if (!(rowObject instanceof java.util.Map<?, ?> row)) {
+                continue;
+            }
+
+            Object labelObject = row.get("label");
+
+            if (labelObject == null) {
+                continue;
+            }
+
+            String label = labelObject.toString()
+                .trim()
+                .toUpperCase();
+
+            String seatType = getSeatTypeForRow(label);
+
+            Object seatsObject = row.get("seats");
+
+            if (!(seatsObject instanceof List<?> seats)) {
+                continue;
+            }
+
+            for (Object seatObject : seats) {
+
+                if (!(seatObject instanceof java.util.Map<?, ?> seat)) {
+                    continue;
+                }
+
+                // Map<?, ?> cannot be modified directly,
+                // so cast the original mutable map.
+                ((java.util.Map<String, Object>) seat)
+                    .put("type", seatType);
+            }
+        }
+
+        return originalLayout;
+    }
+
+
+    private String getSeatTypeForRow(String rowLabel) {
+
+        if (rowLabel.equals("A") || rowLabel.equals("B")) {
+            return "VIP";
+        }
+
+        if (rowLabel.equals("C") || rowLabel.equals("D")) {
+            return "PREMIUM";
+        }
+
+        return "REGULAR";
     }
 }

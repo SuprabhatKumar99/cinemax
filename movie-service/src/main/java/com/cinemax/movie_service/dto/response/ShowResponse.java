@@ -17,6 +17,7 @@ public record ShowResponse(
     UUID screenId,
     String screenName,
     Screen.ScreenType screenType,
+    Object screenLayout,
     UUID theaterId,
     String theaterName,
     String city,

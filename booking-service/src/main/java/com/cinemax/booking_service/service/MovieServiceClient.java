@@ -2,6 +2,7 @@ package com.cinemax.booking_service.service;
 
 import java.math.BigDecimal;
 import java.time.Duration;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
@@ -13,6 +14,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.reactive.function.client.WebClient;
 import org.springframework.web.reactive.function.client.WebClientResponseException;
 
+import com.cinemax.booking_service.dto.ScreenDetails;
 import com.cinemax.booking_service.dto.ShowSnapshot;
 
 import lombok.extern.slf4j.Slf4j;
@@ -76,6 +78,19 @@ public class MovieServiceClient {
             .block();
     }
 
+    public List<ScreenDetails> getScreens(UUID theaterId, String bearerToken) {
+        return webClient.get()
+            .uri("/api/v1/theaters/{theaterId}/screens", theaterId)
+            .header(HttpHeaders.AUTHORIZATION, "Bearer " + bearerToken)
+            .retrieve()
+            .bodyToFlux(ScreenDetails.class)
+            .timeout(Duration.ofSeconds(3))
+            .collectList()
+            .onErrorMap(ex ->
+                new RuntimeException("Movie service unavailable while fetching screens: " + ex.getMessage()))
+            .block();
+    }
+
     // ------------------------------------------------------------------ //
     //  Internal response types (mirrors Movie Service DTOs)
     // ------------------------------------------------------------------ //
@@ -89,6 +104,7 @@ public class MovieServiceClient {
         UUID screenId,
         String screenName,
         String screenType,
+        Object screenLayout,
         UUID theaterId,
         String theaterName,
         String city,
