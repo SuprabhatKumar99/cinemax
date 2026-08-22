@@ -134,7 +134,7 @@ public class PaymentService {
     // ------------------------------------------------------------------ //
 
     @Transactional
-    public void verifyAndCapture(VerifyPaymentRequest req, UUID userId) {
+    public void verifyAndCapture(VerifyPaymentRequest req, UUID userId, String userEmail) {
         // 1. Verify HMAC signature — protects against tampered responses
         verifySignature(req.gatewayOrderId(), req.gatewayPaymentId(), req.gatewaySignature());
 
@@ -146,7 +146,7 @@ public class PaymentService {
         payment.setGatewayPaymentId(req.gatewayPaymentId());
         payment.setGatewaySignature(req.gatewaySignature());
         payment.setStatus(PaymentStatus.CAPTURED);
-        paymentRepository.save(payment);
+        paymentRepository.save(payment);  
 
         // 3. Confirm booking
         Booking booking = findBookingForUser(payment.getBookingId(), userId);
@@ -169,7 +169,7 @@ public class PaymentService {
             booking.getId(),
             booking.getBookingRef(),
             userId,
-            "",     // email resolved by Notification Service via user-id lookup
+            userEmail,     // email resolved by Notification Service via user-id lookup
             booking.getShowId(),
             booking.getShowSnapshot().getMovieTitle(),
             booking.getShowSnapshot().getTheaterName(),
@@ -212,7 +212,7 @@ public class PaymentService {
     // ------------------------------------------------------------------ //
 
     @Transactional
-    public RefundResponse refund(UUID bookingId, UUID userId, String reason) {
+    public RefundResponse refund(UUID bookingId, String userEmail, UUID userId, String reason) {
         Booking booking = findBookingForUser(bookingId, userId);
 
         if (booking.getStatus() != BookingStatus.CONFIRMED) {
@@ -247,7 +247,7 @@ public class PaymentService {
             seatLockService.releaseSeats(booking.getShowId(), seatIds);
 
             eventPublisher.publishBookingCancelled(new KafkaEventPublisher.BookingCancelledEvent(
-                booking.getId(), booking.getBookingRef(), userId, reason, Instant.now()
+                booking.getId(), booking.getBookingRef(), userId, userEmail ,reason, Instant.now()
             ));
             eventPublisher.publishSeatReleased(new KafkaEventPublisher.SeatReleasedEvent(
                 booking.getShowId(), seatIds, "USER_CANCELLED", Instant.now()

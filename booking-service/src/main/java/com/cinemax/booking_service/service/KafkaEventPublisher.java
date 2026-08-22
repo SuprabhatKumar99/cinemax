@@ -85,10 +85,18 @@ public class KafkaEventPublisher {
         Instant confirmedAt
     ) {}
 
+    // public record BookingCancelledEvent(
+    //     UUID bookingId,
+    //     String bookingRef,
+    //     UUID userId,
+    //     String reason,
+    //     Instant cancelledAt
+    // ) {}
     public record BookingCancelledEvent(
         UUID bookingId,
         String bookingRef,
         UUID userId,
+        String userEmail,
         String reason,
         Instant cancelledAt
     ) {}

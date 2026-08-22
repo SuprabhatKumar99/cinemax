@@ -51,7 +51,7 @@ public class PaymentController {
     public ResponseEntity<Void> verify(
             @Valid @RequestBody VerifyPaymentRequest req,
             @AuthenticationPrincipal UserPrincipal principal) {
-        paymentService.verifyAndCapture(req, principal.userId());
+        paymentService.verifyAndCapture(req, principal.userId(), principal.email());
         return ResponseEntity.ok().build();
     }
 
@@ -64,6 +64,6 @@ public class PaymentController {
             @Valid @RequestBody RefundRequest req,
             @AuthenticationPrincipal UserPrincipal principal) {
         return ResponseEntity.ok(
-            paymentService.refund(req.bookingId(), principal.userId(), req.reason()));
+            paymentService.refund(req.bookingId(), principal.email(), principal.userId(), req.reason()));
     }
 }

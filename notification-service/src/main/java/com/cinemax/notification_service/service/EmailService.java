@@ -56,6 +56,8 @@ public class EmailService {
         
         String html = renderTemplate("booking-confirmed", variables);
 
+        log.info("Sending booking confirmation to email={}", data.toEmail());
+
         send(data.toEmail(), data.userName(),
              "Your booking is confirmed! 🎬 " + data.movieTitle(), html);
         log.info("Booking confirmation email sent to {}", data.toEmail());
@@ -66,12 +68,21 @@ public class EmailService {
     // ------------------------------------------------------------------ //
 
     public void sendBookingCancellation(BookingCancellationEmailData data) {
-        String html = renderTemplate("booking-cancellation", Map.of(
-            "bookingRef",  data.bookingRef(),
-            "movieTitle",  data.movieTitle(),
-            "reason",      data.reason(),
-            "userName",    data.userName()
-        ));
+        // String html = renderTemplate("booking-cancellation", Map.of(
+        //     "bookingRef",  data.bookingRef(),
+        //     "movieTitle",  data.movieTitle(),
+        //     "reason",      data.reason(),
+        //     "userName",    data.userName()
+        // ));
+        Map<String, Object> variables = new HashMap<>();
+
+        variables.put("bookingRef", data.bookingRef());
+        variables.put("movieTitle", data.movieTitle());
+        variables.put("reason", data.reason());
+        variables.put("userName", data.userName());
+
+        String html = renderTemplate("booking-cancellation", variables);
+
         send(data.toEmail(), data.userName(),
              "Booking Cancelled: " + data.bookingRef(), html);
         log.info("Cancellation email sent to {}", data.toEmail());
@@ -140,6 +151,23 @@ public class EmailService {
         openTracking.setEnable(true);
         settings.setOpenTrackingSetting(openTracking);
         return settings;
+    }
+
+    public void sendTestEmail(String to) {
+
+        String subject = "Cinemax Test Email";
+
+        String html = """
+                <html>
+                <body>
+                    <h2>Cinemax Email Test</h2>
+                    <p>This is a test email from the Cinemax notification service.</p>
+                    <p>If you received this email, SendGrid is working correctly.</p>
+                </body>
+                </html>
+                """;
+
+        send(to, "boga" ,subject, html);
     }
 
     // ------------------------------------------------------------------ //
