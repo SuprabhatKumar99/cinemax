@@ -7,17 +7,19 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.util.StringUtils;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import com.cinemax.auth_service.dto.AuthDtos.AuthResponse;
-import com.cinemax.auth_service.dto.AuthDtos.LoginRequest;
-import com.cinemax.auth_service.dto.AuthDtos.MessageResponse;
-import com.cinemax.auth_service.dto.AuthDtos.RefreshTokenRequest;
-import com.cinemax.auth_service.dto.AuthDtos.RegisterRequest;
-import com.cinemax.auth_service.dto.AuthDtos.UserResponse;
+import com.cinemax.auth_service.dto.request.LoginRequest;
+import com.cinemax.auth_service.dto.request.RefreshTokenRequest;
+import com.cinemax.auth_service.dto.request.RegisterRequest;
+import com.cinemax.auth_service.dto.request.UpdateProfileRequest;
+import com.cinemax.auth_service.dto.response.AuthResponse;
+import com.cinemax.auth_service.dto.response.MessageResponse;
+import com.cinemax.auth_service.dto.response.UserResponse;
 import com.cinemax.auth_service.entity.User;
 import com.cinemax.auth_service.service.AuthService;
 
@@ -81,6 +83,17 @@ public class AuthController {
     @GetMapping("/me")
     public ResponseEntity<UserResponse> me(@AuthenticationPrincipal User user) {
         return ResponseEntity.ok(UserResponse.from(user));
+    }
+
+    /**
+     * PUT /api/v1/auth/me
+     * Requires authentication — updates the current customer profile.
+     */
+    @PutMapping("/me")
+    public ResponseEntity<UserResponse> updateProfile(
+            @AuthenticationPrincipal User user,
+            @Valid @RequestBody UpdateProfileRequest req) {
+        return ResponseEntity.ok(authService.updateProfile(user, req));
     }
 
     /**

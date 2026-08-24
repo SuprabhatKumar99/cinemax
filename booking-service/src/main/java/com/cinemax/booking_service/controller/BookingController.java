@@ -4,6 +4,7 @@ import java.util.UUID;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.util.StringUtils;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -85,6 +86,13 @@ public class BookingController {
             @PathVariable String ref,
             @AuthenticationPrincipal UserPrincipal principal) {
         return ResponseEntity.ok(bookingService.getBookingByRef(ref, principal.userId()));
+    }
+
+    @GetMapping("/staff/{ref}")
+    @PreAuthorize("hasAnyRole('STAFF', 'ADMIN')")
+    @Operation(summary = "Staff lookup of any booking by reference")
+    public ResponseEntity<BookingResponse> getByRefForStaff(@PathVariable String ref) {
+        return ResponseEntity.ok(bookingService.getBookingByRefForStaff(ref));
     }
 
     @DeleteMapping("/{id}")

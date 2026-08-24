@@ -338,7 +338,7 @@ services:
       REDIS_PORT: ${REDIS_PORT}
       REDIS_PASSWORD: ${REDIS_PASSWORD}
       JWT_SECRET: ${JWT_SECRET}
-  
+      CORS_ALLOWED_ORIGIN: ${CORS_ALLOWED_ORIGIN}
   
   
 volumes:

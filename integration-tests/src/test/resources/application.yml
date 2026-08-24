@@ -1,0 +1,166 @@
+# ─────────────────────────────────────────────────────────────────────────────
+# integration-tests/src/test/resources/application.yml
+#
+# This file provides BASE configuration for the integration test Spring context.
+# Testcontainers @DynamicPropertySource in BaseIntegrationTest overrides every
+# infrastructure URL at runtime with the actual container ports.
+#
+# Values here only need to be valid placeholders — they are replaced before
+# any Spring bean tries to connect.
+# ─────────────────────────────────────────────────────────────────────────────
+
+spring:
+  application:
+    name: integration-tests
+
+  # ─── Datasource (overridden by Testcontainers PostgreSQL) ──────────────────
+  datasource:
+    url:               jdbc:postgresql://localhost:5432/cinemax_integration_test
+    username:          postgres
+    password:          root
+    driver-class-name: org.postgresql.Driver
+    hikari:
+      maximum-pool-size:    5
+      minimum-idle:         1
+      connection-timeout:   20000
+      idle-timeout:         300000
+
+  # ─── JPA / Hibernate ───────────────────────────────────────────────────────
+  jpa:
+    hibernate:
+      ddl-auto: create-drop        # create schema fresh for each test run
+    show-sql: false
+    properties:
+      hibernate:
+        dialect:              org.hibernate.dialect.PostgreSQLDialect
+        format_sql:           false
+        default_schema:       public
+        jdbc:
+          batch_size:         20
+
+  # ─── Flyway (disabled — JPA create-drop manages schema in tests) ───────────
+  flyway:
+    enabled: false
+
+  # ─── Redis (overridden by Testcontainers Redis) ─────────────────────────────
+  data:
+    redis:
+      host: localhost
+      port: 6379
+      timeout: 2000ms
+      lettuce:
+        pool:
+          max-active: 4
+          max-idle:   2
+          min-idle:   0
+
+  # ─── Kafka (overridden by Testcontainers Kafka) ─────────────────────────────
+  kafka:
+    bootstrap-servers: localhost:9092
+    consumer:
+      group-id:          integration-test-group
+      auto-offset-reset: earliest
+      key-deserializer:   org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.springframework.kafka.support.serializer.JsonDeserializer
+      properties:
+        spring.json.trusted.packages: "com.cinemax.*"
+    producer:
+      key-serializer:   org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+
+  # ─── Elasticsearch (overridden by Testcontainers ES) ───────────────────────
+  elasticsearch:
+    uris: http://localhost:9200
+    connection-timeout: 5s
+    socket-timeout:     30s
+
+  # ─── Disable Config Server in tests (no config-server running) ─────────────
+  config:
+    import: "optional:configserver:"   # optional prefix — skip if not available
+
+  cloud:
+    config:
+      enabled:    false                # do not try to connect to Config Server
+      fail-fast:  false
+
+  # ─── Disable Eureka in tests (no service registry running) ─────────────────
+
+# ─── Eureka client — disabled for tests ──────────────────────────────────────
+eureka:
+  client:
+    enabled:              false
+    register-with-eureka: false
+    fetch-registry:       false
+
+# ─── JWT test secret ─────────────────────────────────────────────────────────
+# Must match the secret used in BaseIntegrationTest.generateToken()
+# Base64 of "my-super-secret-key-for-cinemax-integration-tests"
+jwt:
+  secret:                  dGVzdC1zZWNyZXQta2V5LWZvci1jaW5lbWF4LWludGVncmF0aW9uLXRlc3Rz
+  access-token-expiry-ms:  900000       # 15 min
+  refresh-token-expiry-ms: 604800000    # 7 days
+  issuer:                  cinemax
+
+# ─── Seat lock TTL (booking service tests) ───────────────────────────────────
+seat-lock:
+  ttl-seconds:           300
+  max-seats-per-booking: 10
+
+# ─── Razorpay (mocked in tests — no real API calls) ──────────────────────────
+razorpay:
+  key-id:         test_key_id
+  key-secret:     test_key_secret
+  currency:       INR
+  webhook-secret: test_webhook_secret
+
+# ─── AWS S3 (disabled in tests — no real S3 calls) ───────────────────────────
+aws:
+  s3:
+    bucket-name: cinemax-test-bucket
+    region:      ap-south-1
+  # Use LocalStack or mock for S3 if needed
+  # For now S3 calls are stubbed in test context
+
+# ─── SendGrid / Twilio (disabled in tests) ───────────────────────────────────
+sendgrid:
+  api-key:    test_sendgrid_key
+  from-email: test@cinemax.com
+  from-name:  CinemaX Test
+
+twilio:
+  account-sid:  ACtest
+  auth-token:   test_token
+  from-number:  +10000000000
+
+# ─── Kafka topics ────────────────────────────────────────────────────────────
+kafka:
+  topics:
+    booking-confirmed: booking.confirmed
+    booking-cancelled: booking.cancelled
+    payment-failed:    payment.failed
+    seat-released:     seat.released
+
+# ─── Actuator ────────────────────────────────────────────────────────────────
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health, info
+  endpoint:
+    health:
+      show-details: always
+
+# ─── Logging (keep test output clean) ────────────────────────────────────────
+logging:
+  level:
+    root:                                    WARN
+    com.cinemax:                             DEBUG
+    org.springframework.test:               INFO
+    org.springframework.boot.test:          INFO
+    org.testcontainers:                     INFO
+    tc:                                     INFO          # Testcontainers short alias
+    org.hibernate.SQL:                      WARN
+    org.hibernate.orm.jdbc.bind:            WARN
+    org.springframework.data.elasticsearch: WARN
+    org.apache.kafka:                       WARN
+    io.lettuce:                             WARN

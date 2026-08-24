@@ -1,15 +1,32 @@
 package com.cinemax.auth_service.entity;
 
-import jakarta.persistence.*;
-import lombok.*;
-import org.springframework.security.core.GrantedAuthority;
-import org.springframework.security.core.authority.SimpleGrantedAuthority;
-import org.springframework.security.core.userdetails.UserDetails;
-
 import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
+
+import org.springframework.security.core.GrantedAuthority;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.core.userdetails.UserDetails;
+
+import com.cinemax.auth_service.entity.enums.AuthProvider;
+import com.cinemax.auth_service.entity.enums.Role;
+
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.Index;
+import jakarta.persistence.PreUpdate;
+import jakarta.persistence.Table;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
 
 @Entity
 @Table(name = "users", indexes = {
@@ -88,13 +105,4 @@ public class User implements UserDetails {
     @Override
     public boolean isEnabled() { return enabled; }
 
-    // --- Enums ---
-
-    public enum Role {
-        CUSTOMER, THEATER_OWNER, ADMIN
-    }
-
-    public enum AuthProvider {
-        LOCAL, GOOGLE, GITHUB
-    }
 }

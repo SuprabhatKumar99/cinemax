@@ -20,8 +20,9 @@ public interface BookingRepository extends JpaRepository<Booking, UUID> {
 
     Optional<Booking> findByBookingRefAndUserId(String bookingRef, UUID userId);
 
-    boolean existsByUserIdAndShowIdAndStatusIn(UUID userId, UUID showId,
-                                               List<BookingStatus> statuses);
+    Optional<Booking> findByBookingRef(String bookingRef);
+
+    boolean existsByUserIdAndShowIdAndStatusIn(UUID userId, UUID showId, List<BookingStatus> statuses);
 
     // Used by expiry scheduler
     @Query("""

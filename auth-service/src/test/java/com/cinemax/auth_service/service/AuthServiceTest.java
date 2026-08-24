@@ -1,14 +1,24 @@
 package com.cinemax.auth_service.service;
 
-import com.cinemax.auth_service.dto.AuthDtos.*;
-import com.cinemax.auth_service.entity.User;
-import com.cinemax.auth_service.repository.UserRepository;
-import com.cinemax.auth_service.util.JwtUtil;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.argThat;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+import java.util.Date;
+import java.util.Optional;
+import java.util.UUID;
+
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.*;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.BadCredentialsException;
@@ -16,12 +26,14 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.util.ReflectionTestUtils;
 
-import java.util.Date;
-import java.util.Optional;
-import java.util.UUID;
-
-import static org.assertj.core.api.Assertions.*;
-import static org.mockito.Mockito.*;
+import com.cinemax.auth_service.dto.request.LoginRequest;
+import com.cinemax.auth_service.dto.request.RefreshTokenRequest;
+import com.cinemax.auth_service.dto.request.RegisterRequest;
+import com.cinemax.auth_service.dto.response.AuthResponse;
+import com.cinemax.auth_service.entity.User;
+import com.cinemax.auth_service.entity.enums.Role;
+import com.cinemax.auth_service.repository.UserRepository;
+import com.cinemax.auth_service.util.JwtUtil;
 
 @ExtendWith(MockitoExtension.class)
 class AuthServiceTest {
@@ -55,7 +67,7 @@ class AuthServiceTest {
             .id(UUID.randomUUID())
             .email(req.email())
             .name(req.name())
-            .role(User.Role.CUSTOMER)
+            .role(Role.CUSTOMER)
             .build();
         when(userRepository.save(any(User.class))).thenReturn(savedUser);
         when(jwtUtil.generateAccessToken(savedUser)).thenReturn("access-token");
@@ -98,7 +110,7 @@ class AuthServiceTest {
             .id(UUID.randomUUID())
             .email(req.email())
             .name("Alice")
-            .role(User.Role.CUSTOMER)
+            .role(Role.CUSTOMER)
             .build();
 
         UsernamePasswordAuthenticationToken authToken =
@@ -144,7 +156,7 @@ class AuthServiceTest {
         when(jwtUtil.extractExpiration(rt)).thenReturn(new Date(System.currentTimeMillis() + 60_000));
 
         User user = User.builder().id(userId).email("alice@cinemax.com")
-            .name("Alice").role(User.Role.CUSTOMER).build();
+            .name("Alice").role(Role.CUSTOMER).build();
         when(userRepository.findById(userId)).thenReturn(Optional.of(user));
         when(jwtUtil.generateAccessToken(user)).thenReturn("new-at");
         when(jwtUtil.generateRefreshToken(user)).thenReturn("new-rt");

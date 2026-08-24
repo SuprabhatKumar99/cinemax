@@ -290,6 +290,14 @@ public class BookingService {
         return toResponse(booking);
     }
 
+    @Transactional(readOnly = true)
+    public BookingResponse getBookingByRefForStaff(String bookingRef) {
+        Booking booking = bookingRepository
+            .findByBookingRef(bookingRef)
+            .orElseThrow(() -> new ResourceNotFoundException("Booking not found: " + bookingRef));
+        return toResponse(booking);
+    }
+
     // ------------------------------------------------------------------ //
     //  Cancel (pre-payment)
     // ------------------------------------------------------------------ //

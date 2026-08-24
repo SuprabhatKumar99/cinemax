@@ -63,6 +63,7 @@ public class SecurityConfig {
                 .pathMatchers("/api/v1/auth/**").permitAll()        // public auth endpoints
                 .pathMatchers(HttpMethod.GET, "/api/v1/movies/**").permitAll()  // public movie browse
                 .pathMatchers(HttpMethod.GET, "/api/v1/shows/**").permitAll()   // public show listing
+                .pathMatchers(HttpMethod.GET, "/api/v1/public/shows/**").permitAll() // public show API
                 .pathMatchers("/api/v1/webhooks/**").permitAll()    // Razorpay webhooks — HMAC verified
                 .anyExchange().permitAll()                          // JWT filter handles remaining auth
             )

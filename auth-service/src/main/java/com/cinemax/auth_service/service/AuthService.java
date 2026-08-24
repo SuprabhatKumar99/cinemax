@@ -1,11 +1,5 @@
 package com.cinemax.auth_service.service;
 
-import com.cinemax.auth_service.dto.AuthDtos.*;
-import com.cinemax.auth_service.entity.User;
-import com.cinemax.auth_service.repository.UserRepository;
-import com.cinemax.auth_service.util.JwtUtil;
-import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.BadCredentialsException;
@@ -14,6 +8,21 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import com.cinemax.auth_service.dto.request.LoginRequest;
+import com.cinemax.auth_service.dto.request.RefreshTokenRequest;
+import com.cinemax.auth_service.dto.request.RegisterRequest;
+import com.cinemax.auth_service.dto.request.UpdateProfileRequest;
+import com.cinemax.auth_service.dto.response.AuthResponse;
+import com.cinemax.auth_service.dto.response.UserResponse;
+import com.cinemax.auth_service.entity.User;
+import com.cinemax.auth_service.entity.enums.AuthProvider;
+import com.cinemax.auth_service.entity.enums.Role;
+import com.cinemax.auth_service.repository.UserRepository;
+import com.cinemax.auth_service.util.JwtUtil;
+
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 
 @Service
 @RequiredArgsConstructor
@@ -44,8 +53,8 @@ public class AuthService {
             .password(passwordEncoder.encode(req.password()))
             .name(req.name())
             .phone(req.phone())
-            .role(User.Role.CUSTOMER)
-            .provider(User.AuthProvider.LOCAL)
+            .role(Role.CUSTOMER)
+            .provider(AuthProvider.LOCAL)
             .build();
 
         user = userRepository.save(user);
@@ -114,6 +123,20 @@ public class AuthService {
                 jwtUtil.extractExpiration(refreshToken));
         }
     }
+
+      // ------------------------------------------------------------------ //
+    //  Profile
+    // ------------------------------------------------------------------ //
+
+    @Transactional
+    public UserResponse updateProfile(User user, UpdateProfileRequest req) {
+        user.setName(req.name().trim());
+        user.setPhone(req.phone() != null && !req.phone().isBlank() ? req.phone().trim() : null);
+        user = userRepository.save(user);
+        log.info("Profile updated: {}", user.getEmail());
+        return UserResponse.from(user);
+    }
+
 
     // ------------------------------------------------------------------ //
     //  Helpers

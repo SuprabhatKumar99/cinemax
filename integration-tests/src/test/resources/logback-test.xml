@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  integration-tests/src/test/resources/logback-test.xml
+  Controls log output during test runs.
+  Suppresses noisy Testcontainers/Kafka/ES startup logs while keeping
+  your own com.cinemax.* logs at DEBUG so you can diagnose failures.
+-->
+<configuration>
+
+  <appender name="CONSOLE" class="ch.qos.logback.core.ConsoleAppender">
+    <encoder>
+      <pattern>%d{HH:mm:ss.SSS} [%thread] %-5level %logger{36} - %msg%n</pattern>
+    </encoder>
+  </appender>
+
+  <!-- Your code — see everything -->
+  <logger name="com.cinemax"                           level="DEBUG" />
+
+  <!-- Spring test scaffolding -->
+  <logger name="org.springframework.test"              level="INFO"  />
+  <logger name="org.springframework.boot.test"         level="INFO"  />
+  <logger name="org.springframework.web"               level="WARN"  />
+
+  <!-- Testcontainers — INFO so you see container startup progress -->
+  <logger name="org.testcontainers"                    level="INFO"  />
+  <logger name="tc"                                    level="INFO"  />
+  <logger name="com.github.dockerjava"                 level="WARN"  />
+
+  <!-- Hibernate — suppress SQL noise -->
+  <logger name="org.hibernate"                         level="WARN"  />
+  <logger name="org.hibernate.SQL"                     level="WARN"  />
+  <logger name="org.hibernate.orm.jdbc.bind"           level="WARN"  />
+
+  <!-- Elasticsearch -->
+  <logger name="org.springframework.data.elasticsearch" level="WARN" />
+  <logger name="co.elastic"                             level="WARN" />
+
+  <!-- Kafka -->
+  <logger name="org.apache.kafka"                      level="WARN"  />
+  <logger name="org.springframework.kafka"             level="WARN"  />
+
+  <!-- Redis / Lettuce -->
+  <logger name="io.lettuce"                            level="WARN"  />
+
+  <!-- Flyway -->
+  <logger name="org.flywaydb"                          level="WARN"  />
+
+  <root level="WARN">
+    <appender-ref ref="CONSOLE" />
+  </root>
+
+</configuration>

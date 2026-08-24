@@ -1,10 +1,14 @@
 package com.cinemax.auth_service.repository;
 
-import com.cinemax.auth_service.entity.User;
-import org.springframework.data.jpa.repository.JpaRepository;
-
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+
+import org.springframework.data.jpa.repository.JpaRepository;
+
+import com.cinemax.auth_service.entity.User;
+import com.cinemax.auth_service.entity.enums.AuthProvider;
+import com.cinemax.auth_service.entity.enums.Role;
 
 public interface UserRepository extends JpaRepository<User, UUID> {
 
@@ -12,5 +16,7 @@ public interface UserRepository extends JpaRepository<User, UUID> {
 
     boolean existsByEmail(String email);
 
-    Optional<User> findByProviderAndProviderId(User.AuthProvider provider, String providerId);
+    Optional<User> findByProviderAndProviderId(AuthProvider provider, String providerId);
+    
+    List<User> findAllByRoleOrderByCreatedAtDesc(Role role);
 }

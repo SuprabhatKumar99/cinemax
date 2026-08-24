@@ -18,6 +18,8 @@ public record UpdateMovieRequest(
     List<String> genres,
     List<String> castMembers,
     List<String> languages,
+    String posterUrl,
+    String trailerUrl,
     Double imdbRating,
     Movie.MovieStatus status
 ) {}

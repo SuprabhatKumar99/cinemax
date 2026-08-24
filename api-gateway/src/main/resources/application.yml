@@ -90,7 +90,7 @@ spring:
             - id: movie-service
               uri: ${MOVIE_SERVICE_URL:lb://movie-service}
               predicates:
-                - Path=/api/v1/movies/**, /api/v1/theaters/**, /api/v1/shows/**
+                - Path=/api/v1/movies/**, /api/v1/theaters/**, /api/v1/shows/**, /api/v1/public/shows/**
               filters:
                 - name: CircuitBreaker
                   args:
@@ -133,6 +133,7 @@ spring:
               '[/**]':
                 allowedOrigins:
                   - "http://localhost:4200"
+                  - "https://flavorful-entail-symptom.ngrok-free.dev"
                   - "https://cinemax.example.com"
                 allowedMethods:
                   - GET
@@ -147,7 +148,7 @@ spring:
                 allowCredentials: true
 
 eureka:
-  client:
+  client: 
     service-url:
       defaultZone: ${EUREKA_URL}
 

@@ -92,6 +92,11 @@ public class ShowService {
             .toList();
     }
 
+    @Transactional(readOnly = true)
+    public List<String> getAvailableCities(UUID movieId) {
+        return showRepository.findAvailableCitiesForMovie(movieId, LocalDateTime.now());
+    }
+
     // ------------------------------------------------------------------ //
     //  Query: shows for a theater
     // ------------------------------------------------------------------ //

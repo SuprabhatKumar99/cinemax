@@ -1,0 +1,15 @@
+spring:
+  application:
+    name: integration-tests
+
+  # ─── Datasource (overridden by Testcontainers PostgreSQL) ──────────────────
+  datasource:
+    url:               jdbc:postgresql://localhost:5432/cinemax_integration_test
+    username:          postgres
+    password:          root
+    driver-class-name: org.postgresql.Driver
+    hikari:
+      maximum-pool-size:    5
+      minimum-idle:         1
+      connection-timeout:   20000
+      idle-timeout:         300000

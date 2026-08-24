@@ -34,6 +34,22 @@ public interface ShowRepository extends JpaRepository<Show, UUID> {
         @Param("from")    LocalDateTime from
     );
 
+    @Query("""
+        SELECT DISTINCT t.city
+        FROM Show s
+        JOIN s.screen sc
+        JOIN sc.theater t
+        WHERE s.movie.id = :movieId
+          AND s.startTime >= :from
+          AND s.status IN ('SCHEDULED', 'OPEN')
+          AND t.active = true
+        ORDER BY t.city ASC
+        """)
+    List<String> findAvailableCitiesForMovie(
+        @Param("movieId") UUID movieId,
+        @Param("from") LocalDateTime from
+    );
+
     /**
      * Find all shows on a given screen within a time window —
      * used to prevent double-scheduling.

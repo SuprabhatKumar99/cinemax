@@ -36,6 +36,8 @@ public record CreateMovieRequest(
     List<String> castMembers,
     List<String> languages,
 
+    String posterUrl,
+
     String trailerUrl,
 
     Double imdbRating,

@@ -57,6 +57,7 @@ public class MovieService {
             .genres(req.genres())
             .castMembers(req.castMembers() != null ? req.castMembers() : java.util.List.of())
             .languages(req.languages() != null ? req.languages() : java.util.List.of(req.language()))
+            .posterUrl(req.posterUrl())
             .trailerUrl(req.trailerUrl())
             .imdbRating(
                 req.imdbRating() != null
@@ -110,6 +111,8 @@ public class MovieService {
         if (req.genres()          != null) movie.setGenres(req.genres());
         if (req.castMembers()     != null) movie.setCastMembers(req.castMembers());
         if (req.languages()       != null) movie.setLanguages(req.languages());
+        if (req.posterUrl()       != null) movie.setPosterUrl(req.posterUrl());
+        if (req.trailerUrl()      != null) movie.setTrailerUrl(req.trailerUrl()); 
         
         if (req.imdbRating()      != null) {
             movie.setImdbRating(
@@ -206,3 +209,7 @@ public class MovieService {
         );
     }
 }
+
+
+
+

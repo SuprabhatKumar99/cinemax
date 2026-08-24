@@ -39,7 +39,9 @@ public class SecurityConfig {
                     "/swagger-ui.html",
                     "/actuator/health"
                 ).permitAll()
-                .requestMatchers(HttpMethod.GET, "/api/v1/movies/**").authenticated()
+                .requestMatchers(HttpMethod.GET, "/api/v1/movies/**").permitAll()
+                .requestMatchers(HttpMethod.GET, "/api/v1/public/shows/**").permitAll()
+                .requestMatchers(HttpMethod.GET, "/api/v1/shows/**").permitAll()
                 .anyRequest().authenticated()
             )
             .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class)
