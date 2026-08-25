@@ -3,6 +3,7 @@ package com.cinemax.auth_service.repository;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import java.time.Instant;
 
 import org.springframework.data.jpa.repository.JpaRepository;
 
@@ -19,4 +20,6 @@ public interface UserRepository extends JpaRepository<User, UUID> {
     Optional<User> findByProviderAndProviderId(AuthProvider provider, String providerId);
     
     List<User> findAllByRoleOrderByCreatedAtDesc(Role role);
+
+    List<User> findByCreatedAtBetween(Instant from, Instant to);
 }

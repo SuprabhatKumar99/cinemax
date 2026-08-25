@@ -30,8 +30,6 @@ spring:
 
   cache:
     type: redis
-    redis:
-      time-to-live: 300000    # 5-minute cache for analytics queries
 
   flyway:
     enabled: false
@@ -41,6 +39,13 @@ spring:
 jwt:
   secret: ${JWT_SECRET}
   issuer: ${JWT_ISSUER:cinemax}
+
+
+cinemax:
+  services:
+    auth: ${AUTH_SERVICE_URL:http://auth-service}
+    booking: ${BOOKING_SERVICE_URL:http://booking-service}
+    movie: ${MOVIE_SERVICE_URL:http://movie-service}
 
 springdoc:
   api-docs:
@@ -52,6 +57,12 @@ eureka:
   client:
     service-url:
       defaultZone: ${EUREKA_URL}
+      register-with-eureka: true
+      fetch-registry: true
+    producer:
+      key-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+      
 
 logging:
   level:

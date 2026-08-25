@@ -68,5 +68,7 @@ public interface ShowRepository extends JpaRepository<Show, UUID> {
     );
 
     Page<Show> findByScreenTheaterId(UUID theaterId, Pageable pageable);
+
+    List<Show> findByStartTimeBetween(LocalDateTime from, LocalDateTime to);
 }
 

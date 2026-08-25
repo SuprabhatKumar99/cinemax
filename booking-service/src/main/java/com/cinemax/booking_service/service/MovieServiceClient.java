@@ -118,6 +118,7 @@ public class MovieServiceClient {
         /** Convert to the Booking entity's embedded snapshot. */
         public ShowSnapshot toSnapshot() {
             return ShowSnapshot.builder()
+                .movieId(movieId())
                 .movieTitle(movieTitle())
                 .moviePosterUrl(moviePosterUrl())
                 .theaterName(theaterName())

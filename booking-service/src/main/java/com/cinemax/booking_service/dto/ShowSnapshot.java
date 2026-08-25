@@ -6,6 +6,7 @@ package com.cinemax.booking_service.dto;
 @lombok.AllArgsConstructor
 @lombok.Builder
 public class ShowSnapshot {
+    private java.util.UUID movieId;
     private String movieTitle;
     private String moviePosterUrl;
     private String theaterName;

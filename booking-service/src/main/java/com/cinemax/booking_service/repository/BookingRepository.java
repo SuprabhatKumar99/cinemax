@@ -3,6 +3,7 @@ package com.cinemax.booking_service.repository;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import java.time.Instant;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -31,4 +32,6 @@ public interface BookingRepository extends JpaRepository<Booking, UUID> {
           AND b.expiresAt < CURRENT_TIMESTAMP
         """)
     List<Booking> findExpiredPendingBookings();
+
+    List<Booking> findByCreatedAtBetween(Instant from, Instant to);
 }
