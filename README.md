@@ -6,7 +6,15 @@ The platform also provides an **Admin Console** for managing movies, theaters, s
 
 ---
 
-## ✨ Features
+### Demo
+
+**Live:** [click here](http://13.53.139.139/)
+
+**Video:** [click here](https://youtu.be/cgTpd5Chl4g?si=AALVbHvCovr5U5un)
+
+---
+
+## Features
 
 ### 👤 Customer
 
